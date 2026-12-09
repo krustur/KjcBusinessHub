@@ -143,6 +143,13 @@ dotnet ef database update --project src/KjcBusinessHub.Infrastructure --startup-
 dotnet ef database update <PreviousMigrationName> --project src/KjcBusinessHub.Infrastructure --startup-project src/KjcBusinessHub.Web
 ```
 
+### Data Guards in Migrations
+
+`Program.Main` runs `Database.Migrate()` on every start, so a migration that cannot be applied crashes the installed app. Keep these rules in mind when a migration needs to abort on data it cannot convert:
+
+- SQLite only accepts `RAISE()` inside a trigger program. A bare `SELECT CASE ... THEN RAISE(ABORT, ...)` fails at prepare time – regardless of the data – with `RAISE() may only be used within a trigger-program`. Use `SqliteMigrationGuard.AbortIfExists(...)` (in `src/KjcBusinessHub.Infrastructure/Migrations/`), which routes the check through a temporary trigger.
+- The repository tests use the EF InMemory provider and never execute migration SQL. `tests/KjcBusinessHub.Integration.Tests/Data/MigrationTests.cs` runs the real migrations against a real SQLite database (fresh database, legacy-data upgrade, and guard abort); extend it when adding migrations with custom SQL.
+
 ---
 
 ## Seeding
