@@ -5,6 +5,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using KjcBusinessHub.Application.Services;
 using KjcBusinessHub.Infrastructure;
+using KjcBusinessHub.UI.Updates;
 using KjcBusinessHub.UI.ViewModels;
 using KjcBusinessHub.UI.Views;
 using KjcBusinessHub.Application.Interfaces;
@@ -64,6 +65,7 @@ public partial class App : AvalApp
         services.AddTransient<DebitableDaysViewModel>();
         services.AddTransient<CalendarViewModel>();
         services.AddTransient<MainWindowViewModel>();
+        services.AddSingleton<IAppUpdater, VelopackAppUpdater>();
         services.AddSingleton<UpdateService>();
 
         _serviceProvider = services.BuildServiceProvider();

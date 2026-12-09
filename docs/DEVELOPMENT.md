@@ -70,8 +70,8 @@ KJCBH_RUNTIME_MODE=development dotnet run --project src/KjcBusinessHub.UI
 - Tray icon is created on startup and removed on app shutdown.
 - Tray menu includes:
   - `Close to system tray` (persisted checkbox)
-  - `Check for Updates`
-  - `Check for Updates (pre-release)`
+  - `Check for Updates` (installed channel)
+  - `Switch to stable channel...` / `Switch to pre-release channel...` (whichever is not installed)
   - `About`
   - `Quit`
 - Window close behavior:
@@ -83,12 +83,20 @@ KJCBH_RUNTIME_MODE=development dotnet run --project src/KjcBusinessHub.UI
 
 ## Auto-updates (Velopack)
 
-- Velopack bootstrap runs at app startup.
-- Production installs check GitHub Releases for updates.
-- Manual update checks are available from the tray menu and About dialog for both stable and pre-release channels.
-- When an update is found, the package is downloaded and the app restarts to apply it.
-- When a manual update check does not find an update, the app shows a user-facing message.
-- Optional channel override: `KJCBH_UPDATE_CHANNEL=prerelease`.
+Code lives in `src/KjcBusinessHub.UI/Updates/`:
+
+- `UpdateService` – orchestration and user-facing messages (unit tested with a fake `IAppUpdater`).
+- `VelopackAppUpdater` – the only class that talks to Velopack.
+- `PagedGithubSource` – GitHub release source that pages through all releases (Velopack's built-in source only looks at the newest ten, so the stable channel would eventually "disappear" behind pre-releases) and only reads the channel index from the newest few releases.
+
+Behavior:
+
+- `Program.Main` runs `VelopackApp.Build().SetAutoApplyOnStartup(false).Run()`. Keep auto-apply **off**: after a channel switch the installer leaves a newer package in `packages/`, and auto-apply would silently reinstall it on the next start, which is what caused the old update/restart loop.
+- Checks default to the **installed channel** (read from the installed package) and never downgrade on it.
+- **Switch to stable/pre-release channel…** (tray menu and About dialog) checks the other channel with downgrades allowed; the confirmation dialog explains the switch and, when applicable, the downgrade.
+- A few seconds after startup, installed builds check the installed channel once. If something is available the user is **asked**; nothing is ever applied without confirmation, and startup checks stay silent when there is no update or the feed is unreachable.
+- Before handing over to Velopack a `pending-update.json` marker is written in the storage root. On the next start the app compares the installed version with the marker; if the update did not take effect a message is shown pointing at the Velopack logs (`%LocalAppData%\velopack`).
+- Development mode (`--mode=dev`) and non-installed builds report updates as unavailable.
 
 ---
 
@@ -98,7 +106,7 @@ A release workflow is provided in `.github/workflows/release.yml`.
 
 Supported triggers:
 
-- Push tags: `v*.*.*` (stable)
+- Push tags: `v*.*.*` (`stable`; a pre-release suffix such as `v1.0.7-beta` selects the `prerelease` channel)
 - Manual workflow dispatch with version + channel
 
 Workflow behavior:
