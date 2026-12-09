@@ -35,19 +35,15 @@ namespace KjcBusinessHub.Infrastructure.Migrations
 
             if (IsSqlite())
             {
-                migrationBuilder.Sql("""
-SELECT CASE
-    WHEN EXISTS (SELECT 1 FROM OffDays WHERE OffDayType NOT IN (0, 1, 2))
-    THEN RAISE(ABORT, 'Unsupported OffDayType values cannot be migrated automatically.')
-END;
-""");
+                SqliteMigrationGuard.AbortIfExists(
+                    migrationBuilder,
+                    "SELECT 1 FROM OffDays WHERE OffDayType NOT IN (0, 1, 2)",
+                    "Unsupported OffDayType values cannot be migrated automatically.");
 
-                migrationBuilder.Sql("""
-SELECT CASE
-    WHEN EXISTS (SELECT 1 FROM OffDays WHERE OffDayType = 2)
-    THEN RAISE(ABORT, 'Stored BridgingDay rows cannot be migrated automatically. Clear them before applying SplitOffDayFlags.')
-END;
-""");
+                SqliteMigrationGuard.AbortIfExists(
+                    migrationBuilder,
+                    "SELECT 1 FROM OffDays WHERE OffDayType = 2",
+                    "Stored BridgingDay rows cannot be migrated automatically. Clear them before applying SplitOffDayFlags.");
             }
 
             migrationBuilder.Sql("""
@@ -106,19 +102,15 @@ END;
 
             if (IsSqlite())
             {
-                migrationBuilder.Sql("""
-SELECT CASE
-    WHEN EXISTS (SELECT 1 FROM OffDays WHERE IsVacation = 1 AND IsPublicHoliday = 1)
-    THEN RAISE(ABORT, 'Combined public-holiday and vacation rows cannot be rolled back to the legacy OffDayType schema automatically.')
-END;
-""");
+                SqliteMigrationGuard.AbortIfExists(
+                    migrationBuilder,
+                    "SELECT 1 FROM OffDays WHERE IsVacation = 1 AND IsPublicHoliday = 1",
+                    "Combined public-holiday and vacation rows cannot be rolled back to the legacy OffDayType schema automatically.");
 
-                migrationBuilder.Sql("""
-SELECT CASE
-    WHEN EXISTS (SELECT 1 FROM OffDays WHERE IsVacation = 0 AND IsPublicHoliday = 0)
-    THEN RAISE(ABORT, 'Zero-flag OffDay rows cannot be rolled back to the legacy OffDayType schema automatically.')
-END;
-""");
+                SqliteMigrationGuard.AbortIfExists(
+                    migrationBuilder,
+                    "SELECT 1 FROM OffDays WHERE IsVacation = 0 AND IsPublicHoliday = 0",
+                    "Zero-flag OffDay rows cannot be rolled back to the legacy OffDayType schema automatically.");
             }
 
             migrationBuilder.AddColumn<int>(

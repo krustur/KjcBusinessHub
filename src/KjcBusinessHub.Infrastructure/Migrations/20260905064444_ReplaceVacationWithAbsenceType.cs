@@ -86,12 +86,10 @@ END;
 
             if (IsSqlite())
             {
-                migrationBuilder.Sql("""
-SELECT CASE
-    WHEN EXISTS (SELECT 1 FROM OffDays WHERE AbsenceType NOT IN (0, 1))
-    THEN RAISE(ABORT, 'Absence rows with unsupported legacy values cannot be rolled back to the vacation-only schema automatically.')
-END;
-""");
+                SqliteMigrationGuard.AbortIfExists(
+                    migrationBuilder,
+                    "SELECT 1 FROM OffDays WHERE AbsenceType NOT IN (0, 1)",
+                    "Absence rows with unsupported legacy values cannot be rolled back to the vacation-only schema automatically.");
             }
 
             migrationBuilder.Sql("""
