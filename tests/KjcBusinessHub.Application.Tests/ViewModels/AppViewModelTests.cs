@@ -289,6 +289,59 @@ public class AppViewModelTests
     }
 
     [Fact]
+    public async Task Acknowledging_a_revived_document_makes_it_linkable_again()
+    {
+        var month = new DateOnly(2026, 8, 1);
+        var doc = MakeActiveDoc(Guid.NewGuid(), month, isFuture: false);
+        doc.Status = SourceDocumentStatus.Revived;
+        var transaction = new Transaction
+        {
+            Id = Guid.NewGuid(),
+            AccountingDate = month,
+            TransactionDate = month,
+            TransactionType = TransactionType.Payment,
+            Amount = 100m,
+            Description = "Test",
+            Status = TransactionStatus.Active,
+            CreatedAt = DateTimeOffset.UtcNow,
+        };
+        _transactionRepository.GetAllAsync().Returns(
+            Task.FromResult<IReadOnlyList<Transaction>>([transaction]));
+        _sourceDocumentRepository.GetAllAsync().Returns(
+            Task.FromResult<IReadOnlyList<SourceDocument>>([doc]));
+
+        var sut = CreateSubject();
+        await sut.RefreshCommand.ExecuteAsync(null);
+        sut.SelectedAvailableTransaction = transaction;
+        sut.SelectedAvailableSourceDocument = doc;
+
+        Assert.True(doc.NeedsAcknowledgement);
+        Assert.False(sut.LinkDocumentCommand.CanExecute(null));
+
+        await sut.AcknowledgeDocumentStatusCommand.ExecuteAsync(doc);
+        sut.SelectedAvailableTransaction = transaction;
+        sut.SelectedAvailableSourceDocument = doc;
+
+        Assert.Equal(SourceDocumentStatus.Active, doc.Status);
+        Assert.False(doc.NeedsAcknowledgement);
+        Assert.True(sut.LinkDocumentCommand.CanExecute(null));
+        await _sourceDocumentRepository.Received(1).UpdateAsync(doc);
+    }
+
+    [Fact]
+    public async Task Acknowledging_a_changed_document_without_amount_resets_it_to_new()
+    {
+        var doc = MakeActiveDoc(Guid.NewGuid(), new DateOnly(2026, 8, 1), isFuture: false);
+        doc.Amount = null;
+        doc.Status = SourceDocumentStatus.Changed;
+        var sut = CreateSubject();
+
+        await sut.AcknowledgeDocumentStatusCommand.ExecuteAsync(doc);
+
+        Assert.Equal(SourceDocumentStatus.New, doc.Status);
+    }
+
+    [Fact]
     public async Task Not_annual_documents_can_be_marked_annual_but_not_expired_annual()
     {
         var doc = MakeActiveDoc(Guid.NewGuid(), new DateOnly(2026, 8, 1), isFuture: false);

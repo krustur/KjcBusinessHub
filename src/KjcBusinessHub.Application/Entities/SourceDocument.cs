@@ -34,6 +34,9 @@ public class SourceDocument
 
     public bool HasNoAmount => !HasAmount;
 
+    public bool NeedsAcknowledgement =>
+        Status is SourceDocumentStatus.Changed or SourceDocumentStatus.Revived;
+
     public bool IsFutureTransaction { get; set; } = false;
 
     public SourceDocumentAnnualType AnnualType { get; set; } = SourceDocumentAnnualType.NotAnnual;
