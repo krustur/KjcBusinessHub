@@ -249,8 +249,8 @@ This document tracks the development progress of KjcBusinessHub.
 
 - [ ] Handle `New` status: prompt user to enter Amount for newly discovered documents
 - [ ] Handle `RemovedFromDisk` status: show indication, allow user to confirm removal (`Removed`)
-- [ ] Handle `Revived` status: restore previously removed document matched by file hash
-- [ ] Handle `Changed` status: notify user that a tracked file has changed on disk
+- [x] Handle `Revived` status: restore previously removed document matched by file hash; moves (including `RemovedFromDisk` → reappear) keep the working status, and `Revived` can be acknowledged in the UI
+- [x] Handle `Changed` status: notify user that a tracked file has changed on disk (status badge + acknowledge action)
 
 ---
 

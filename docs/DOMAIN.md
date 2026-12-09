@@ -39,7 +39,7 @@ Represents a receipt, invoice, or other document that justifies a transaction.
 | Ccy                  | enum?          | Currency for `CcyAmount` (`EUR`, `USD`)       |
 | CcyAmount            | decimal?       | Amount stated in the selected currency        |
 | AnnualType           | enum           | `NotAnnual`, `Annual`, `ExpiredAnnual`        |
-| Status               | enum           | `New`, `Active`, `RemovedFromDisk`, `Removed` |
+| Status               | enum           | `New`, `Active`, `Changed`, `RemovedFromDisk`, `Removed`, `Revived` |
 | IsFutureTransaction  | bool           | Marks the document as a future/pending transaction; defaults to `false` |
 | Transactions         | List\<Transaction\> | Linked transactions                     |
 | FileCreatedDate      | DateTimeOffset | Creation date from the File metadata          |

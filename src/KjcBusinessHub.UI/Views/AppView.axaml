@@ -446,7 +446,7 @@
                                     <Grid RowDefinitions="Auto,Auto">
                                         <!-- Main info row -->
                                         <Grid Grid.Row="0"
-                                              ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                                              ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
                                             <TextBlock Grid.Column="0" Text="{Binding FileNameDate}"
                                                        Margin="0,0,8,0" VerticalAlignment="Center" />
                                             <TextBlock Grid.Column="1" Text="{Binding Description}"
@@ -490,8 +490,20 @@
                                                                             Width="20" Height="20"
                                                                             Foreground="Orange" />
                                             </Border>
+                                            <!-- Acknowledge Changed/Revived status -->
+                                            <Button Grid.Column="7"
+                                                    Command="{Binding $parent[UserControl].((vm:AppViewModel)DataContext).AcknowledgeDocumentStatusCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Padding="4,2" Margin="4,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding NeedsAcknowledgement}"
+                                                    ToolTip.Tip="Acknowledge status">
+                                                <materialIcons:MaterialIcon Kind="CheckCircleOutline"
+                                                                            Width="20" Height="20"
+                                                                            Foreground="Orange" />
+                                            </Button>
                                             <!-- Annual badge -->
-                                            <Border Grid.Column="7"
+                                            <Border Grid.Column="8"
                                                     Classes="tooltip-hit-target"
                                                     Margin="4,0,0,0"
                                                     VerticalAlignment="Center"
@@ -502,7 +514,7 @@
                                                                             Foreground="SteelBlue" />
                                             </Border>
                                             <!-- Expired Annual badge -->
-                                            <Border Grid.Column="8"
+                                            <Border Grid.Column="9"
                                                     Classes="tooltip-hit-target"
                                                     Margin="4,0,0,0"
                                                     VerticalAlignment="Center"
@@ -513,7 +525,7 @@
                                                                             Foreground="Gray" />
                                             </Border>
                                             <!-- Open button (inline, icon-only, always visible) -->
-                                            <Button Grid.Column="9"
+                                            <Button Grid.Column="10"
                                                     Command="{Binding $parent[UserControl].((vm:AppViewModel)DataContext).OpenDocumentCommand}"
                                                     CommandParameter="{Binding}"
                                                     Padding="4,2" Margin="6,0,0,0"

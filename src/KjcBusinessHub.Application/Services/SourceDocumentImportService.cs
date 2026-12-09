@@ -132,22 +132,42 @@ public partial class SourceDocumentImportService(
         }
         else
         {
-            // Check if it can be 'revived' by hash — use the first removed match
+            // No name match: use the hash to detect a moved or re-added file.
+            // Prefer a document already flagged as gone; otherwise a live document whose
+            // recorded file no longer exists on disk (moved while the app was offline).
             var byHash = await repository.FindByFileHashAsync(hash, cancellationToken);
-            var toRevive = byHash.FirstOrDefault(d =>
-                d.Status is SourceDocumentStatus.RemovedFromDisk or SourceDocumentStatus.Removed);
+            var match = byHash.FirstOrDefault(d =>
+                    d.Status is SourceDocumentStatus.RemovedFromDisk or SourceDocumentStatus.Removed)
+                ?? byHash.FirstOrDefault(d =>
+                    !File.Exists(Path.Combine(sourceDocumentFolder, d.FileSubPath)));
 
-            if (toRevive is not null)
+            if (match is not null)
             {
-                toRevive.FileSubPath = fileSubPath;
-                toRevive.FileNameDate = fileNameDate;
-                toRevive.Description = description;
-                toRevive.FileCreatedDate = fileCreatedDate;
-                toRevive.FileModifiedDate = fileModifiedDate;
-                toRevive.Status = SourceDocumentStatus.Revived;
-                toRevive.UpdatedAt = DateTimeOffset.UtcNow;
-                await repository.UpdateAsync(toRevive, cancellationToken);
-                logger.LogInformation("SourceDocument revived by hash: {FileSubPath}.", fileSubPath);
+                var previousPath = match.FileSubPath;
+                match.FileSubPath = fileSubPath;
+                match.FileNameDate = fileNameDate;
+                match.Description = description;
+                match.FileCreatedDate = fileCreatedDate;
+                match.FileModifiedDate = fileModifiedDate;
+                match.UpdatedAt = DateTimeOffset.UtcNow;
+
+                if (match.Status == SourceDocumentStatus.Removed)
+                {
+                    // Only a user-confirmed removal that reappears is a genuine revival.
+                    match.Status = SourceDocumentStatus.Revived;
+                    logger.LogInformation("SourceDocument revived by hash: {FileSubPath}.", fileSubPath);
+                }
+                else
+                {
+                    // A move is not a removal: restore the working status so the document stays usable.
+                    if (match.Status == SourceDocumentStatus.RemovedFromDisk)
+                    {
+                        match.Status = match.HasAmount ? SourceDocumentStatus.Active : SourceDocumentStatus.New;
+                    }
+                    logger.LogInformation("SourceDocument moved: {PreviousPath} -> {FileSubPath}.", previousPath, fileSubPath);
+                }
+
+                await repository.UpdateAsync(match, cancellationToken);
                 return;
             }
 

@@ -613,6 +613,26 @@ public partial class AppViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private async Task AcknowledgeDocumentStatusAsync(SourceDocument doc)
+    {
+        if (!doc.NeedsAcknowledgement)
+            return;
+
+        try
+        {
+            doc.Status = doc.HasAmount ? SourceDocumentStatus.Active : SourceDocumentStatus.New;
+            doc.UpdatedAt = DateTimeOffset.UtcNow;
+            await _sourceDocumentRepository.UpdateAsync(doc);
+            await _sourceDocumentRepository.SaveChangesAsync();
+            await RefreshAsync();
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Error acknowledging document status: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
     private void BeginSetAmount(SourceDocument doc)
     {
         AmountInputText = doc.Amount.HasValue

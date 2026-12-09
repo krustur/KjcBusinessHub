@@ -11,12 +11,15 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform;
 using KjcBusinessHub.Application.Interfaces;
+using KjcBusinessHub.UI.Updates;
 using KjcBusinessHub.UI.ViewModels;
 
 namespace KjcBusinessHub.UI.Views;
 
 public partial class MainWindow : Window
 {
+    private static readonly TimeSpan StartupUpdateCheckDelay = TimeSpan.FromSeconds(5);
+
     private MainWindowViewModel? _viewModel;
     private ISettingsService? _settings;
     private UpdateService? _updateService;
@@ -24,6 +27,8 @@ public partial class MainWindow : Window
     private NativeMenuItem? _closeToTrayMenuItem;
     private bool _isQuitting;
     private bool _isTogglingCloseToTray;
+    private bool _updateFlowInProgress;
+    private bool _startupUpdateCheckStarted;
 
     public MainWindow()
     {
@@ -43,6 +48,7 @@ public partial class MainWindow : Window
     private void OnOpened(object? sender, EventArgs e)
     {
         EnsureTrayIcon();
+        _ = RunStartupUpdateFlowAsync();
     }
 
     private void OnClosed(object? sender, EventArgs e)
@@ -160,10 +166,10 @@ public partial class MainWindow : Window
         _closeToTrayMenuItem.Click += OnToggleCloseToTrayClicked;
 
         var checkForUpdatesItem = new NativeMenuItem("Check for Updates");
-        checkForUpdatesItem.Click += async (_, _) => await CheckForUpdatesAsync(UpdateChannel.Stable);
+        checkForUpdatesItem.Click += async (_, _) => await RunUpdateFlowAsync(InstalledChannel);
 
-        var checkForPrereleaseUpdatesItem = new NativeMenuItem("Check for Updates (pre-release)");
-        checkForPrereleaseUpdatesItem.Click += async (_, _) => await CheckForUpdatesAsync(UpdateChannel.Prerelease);
+        var switchChannelItem = new NativeMenuItem(BuildSwitchChannelLabel());
+        switchChannelItem.Click += async (_, _) => await RunUpdateFlowAsync(InstalledChannel.Other());
 
         var aboutItem = new NativeMenuItem("About");
         aboutItem.Click += async (_, _) => await ShowAboutDialogAsync();
@@ -178,7 +184,7 @@ public partial class MainWindow : Window
                 _closeToTrayMenuItem,
                 new NativeMenuItemSeparator(),
                 checkForUpdatesItem,
-                checkForPrereleaseUpdatesItem,
+                switchChannelItem,
                 aboutItem,
                 new NativeMenuItemSeparator(),
                 quitItem,
@@ -243,7 +249,7 @@ public partial class MainWindow : Window
         var aboutWindow = new Window
         {
             Width = 650,
-            Height = 340,
+            Height = 360,
             CanResize = false,
             Title = "About KJC Business Hub",
             WindowStartupLocation = IsVisible
@@ -269,49 +275,96 @@ public partial class MainWindow : Window
 
     public Task ShowAboutDialogFromUiAsync() => ShowAboutDialogAsync();
 
-    private async Task CheckForUpdatesAsync(UpdateChannel channel, Window? owner = null)
+    private UpdateChannel InstalledChannel => _updateService?.InstalledChannel ?? UpdateChannel.Stable;
+
+    private string BuildSwitchChannelLabel() => $"Switch to {InstalledChannel.Other().ToDisplayName()} channel...";
+
+    /// <summary>
+    /// Startup check on the installed channel. Only ever prompts; nothing is applied unless the
+    /// user says yes, and problems (offline, feed unavailable) are not reported at startup.
+    /// </summary>
+    private async Task RunStartupUpdateFlowAsync()
     {
-        if (_updateService is null)
+        if (_startupUpdateCheckStarted || _updateService is null || !_updateService.IsAvailable)
         {
             return;
         }
 
-        var result = await _updateService.CheckForUpdatesAsync(channel);
-        if (result.Status == UpdateCheckStatus.UpdateAvailable &&
-            !string.IsNullOrWhiteSpace(result.AvailableVersion))
+        _startupUpdateCheckStarted = true;
+        try
         {
-            var shouldUpdate = await ShowUpdateConfirmationAsync(result.AvailableVersion, owner);
-            if (!shouldUpdate)
+            var failureNotice = _updateService.ResolvePendingUpdateAttempt();
+            if (failureNotice is not null)
+            {
+                await ShowInformationDialogAsync("Update did not complete", failureNotice, IsVisible ? this : null);
+            }
+
+            await Task.Delay(StartupUpdateCheckDelay);
+            if (_isQuitting)
             {
                 return;
             }
 
-            result = await _updateService.DownloadAndApplyUpdateAsync(channel, result.AvailableVersion);
+            await RunUpdateFlowAsync(InstalledChannel, owner: IsVisible ? this : null, isStartupCheck: true);
         }
+        catch
+        {
+            // A startup update check must never take the application down.
+        }
+    }
 
-        if (result.Status == UpdateCheckStatus.UpdateApplied)
+    private async Task RunUpdateFlowAsync(UpdateChannel channel, Window? owner = null, bool isStartupCheck = false)
+    {
+        if (_updateService is null || _updateFlowInProgress)
         {
             return;
         }
 
-        await ShowInformationDialogAsync(
-            channel == UpdateChannel.Prerelease ? "Check for Updates (pre-release)" : "Check for Updates",
-            result.Message,
-            owner);
+        _updateFlowInProgress = true;
+        try
+        {
+            var title = channel == InstalledChannel
+                ? "Check for Updates"
+                : $"Switch to {channel.ToDisplayName()} channel";
+
+            var result = await _updateService.CheckForUpdatesAsync(channel);
+            var prompted = false;
+            if (result.Status == UpdateCheckStatus.UpdateAvailable && result.Update is { } update)
+            {
+                prompted = true;
+                if (!await ShowUpdateConfirmationAsync(title, result.Message, owner))
+                {
+                    return;
+                }
+
+                result = await _updateService.DownloadAndApplyUpdateAsync(update);
+            }
+
+            if (result.Status == UpdateCheckStatus.UpdateApplied || (isStartupCheck && !prompted))
+            {
+                return;
+            }
+
+            await ShowInformationDialogAsync(title, result.Message, owner);
+        }
+        finally
+        {
+            _updateFlowInProgress = false;
+        }
     }
 
-    private async Task<bool> ShowUpdateConfirmationAsync(string version, Window? owner = null)
+    private async Task<bool> ShowUpdateConfirmationAsync(string title, string message, Window? owner = null)
     {
         var confirmWindow = new Window
         {
-            Width = 420,
-            Height = 170,
+            Width = 480,
+            SizeToContent = SizeToContent.Height,
             CanResize = false,
-            Title = "Update available",
+            Title = title,
             WindowStartupLocation = owner is not null && owner.IsVisible
                 ? WindowStartupLocation.CenterOwner
                 : WindowStartupLocation.CenterScreen,
-            Content = BuildUpdateConfirmationDialogContent(version),
+            Content = BuildUpdateConfirmationDialogContent(message),
         };
 
         if (Icon is not null)
@@ -353,7 +406,7 @@ public partial class MainWindow : Window
         return shouldUpdate;
     }
 
-    private static StackPanel BuildUpdateConfirmationDialogContent(string version) =>
+    private static StackPanel BuildUpdateConfirmationDialogContent(string message) =>
         new()
         {
             Spacing = 18,
@@ -362,7 +415,7 @@ public partial class MainWindow : Window
             {
                 new TextBlock
                 {
-                    Text = $"Version {version} is available. Do you want to update?",
+                    Text = $"{message}{Environment.NewLine}{Environment.NewLine}Do you want to install it now? The application will restart.",
                     TextWrapping = TextWrapping.Wrap,
                     FontSize = 14,
                 },
@@ -384,8 +437,8 @@ public partial class MainWindow : Window
     {
         var infoWindow = new Window
         {
-            Width = 420,
-            Height = 180,
+            Width = 480,
+            SizeToContent = SizeToContent.Height,
             CanResize = false,
             Title = title,
             WindowStartupLocation = owner is not null && owner.IsVisible
@@ -486,6 +539,10 @@ public partial class MainWindow : Window
             appVersion = typeof(MainWindow).Assembly.GetName().Version?.ToString() ?? "N/A";
         }
 
+        var updateChannel = _updateService is { IsAvailable: true } updateService
+            ? updateService.InstalledChannel.ToDisplayName()
+            : "N/A";
+
         var details = string.Join(Environment.NewLine, new[]
         {
             $"Application Version: {appVersion}",
@@ -493,6 +550,7 @@ public partial class MainWindow : Window
             $"Product Version: {productVersion}",
             $"Copyright: {copyright}",
             $"Build Date/Time: {buildDateTimeText}",
+            $"Update Channel: {updateChannel}",
             $"Application Path: {appFilePath}",
             $"Database Path: {runtimeProfile.DatabasePath}",
             $"Config Path: {runtimeProfile.SettingsPath}",
@@ -503,14 +561,14 @@ public partial class MainWindow : Window
             Content = "Check for Updates",
             MinWidth = 170,
         };
-        checkForUpdatesButton.Click += async (_, _) => await CheckForUpdatesAsync(UpdateChannel.Stable, aboutWindow);
+        checkForUpdatesButton.Click += async (_, _) => await RunUpdateFlowAsync(InstalledChannel, aboutWindow);
 
-        var checkForPrereleaseUpdatesButton = new Button
+        var switchChannelButton = new Button
         {
-            Content = "Check for Updates (pre-release)",
+            Content = BuildSwitchChannelLabel(),
             MinWidth = 220,
         };
-        checkForPrereleaseUpdatesButton.Click += async (_, _) => await CheckForUpdatesAsync(UpdateChannel.Prerelease, aboutWindow);
+        switchChannelButton.Click += async (_, _) => await RunUpdateFlowAsync(InstalledChannel.Other(), aboutWindow);
 
         var closeButton = new Button
         {
@@ -527,7 +585,7 @@ public partial class MainWindow : Window
             Children =
             {
                 checkForUpdatesButton,
-                checkForPrereleaseUpdatesButton,
+                switchChannelButton,
                 closeButton,
             }
         };

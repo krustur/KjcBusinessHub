@@ -50,7 +50,20 @@ When checking for a match use FileSubPath.
 
 ## Matching by hash
 
-As a backup FileHash can be used when a new file is added to 'revive' SourceDocument that have been deleted (`RemovedFromDisk` or `Removed`)
+When a file has no name match, FileHash is used to recognise it as an existing SourceDocument that has been moved or re-added. Candidates are considered in this order:
+
+1. A SourceDocument that is `RemovedFromDisk` or `Removed`.
+2. A SourceDocument whose recorded `FileSubPath` no longer exists on disk (moved while the app was offline).
+
+A move is not a removal: the matched SourceDocument keeps its identity (and any linked Transactions), `FileSubPath`, `FileNameDate`, `Description` and file metadata are updated, and the status is restored:
+
+- `RemovedFromDisk` → `Active` if `Amount` or `CcyAmount` is set, otherwise `New`
+- Any other live status (`New`, `Active`, `Changed`) is kept as-is
+- `Removed` (confirmed by the user) → `Revived`
+
+Only `Removed` SourceDocuments that reappear end up as `Revived`. `Changed` and `Revived` SourceDocuments must be acknowledged by the user in the UI, which resets them to `Active` (if an amount is set) or `New`.
+
+If the hash matches a SourceDocument whose file still exists on disk, the file is treated as a copy and a new SourceDocument is added.
 
 ## First time scan
 
@@ -78,7 +91,7 @@ Parse the SourceDocumentsFolder and for every file that match by name an existin
       - Status       = `Changed`
       - If file Created- or Modified metadata has changed then update these
 
-For every file that doesn't match by name any existing SourceDocument in the App, add SourceDocuments, see __First time scan__ above.
+For every file that doesn't match by name any existing SourceDocument in the App, try __Matching by hash__ above; if there is no hash match either, add a new SourceDocument, see __First time scan__ above.
 
 For every SourceDocument in the App that was not present during the scan:
 
