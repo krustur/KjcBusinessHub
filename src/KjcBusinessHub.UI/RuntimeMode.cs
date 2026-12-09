@@ -38,16 +38,27 @@ public static class RuntimeProfileDetector
             ?? ParseMode(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"))
             ?? (Debugger.IsAttached ? RuntimeMode.Development : RuntimeMode.Production);
 
-        var appDirectoryName = mode == RuntimeMode.Development
-            ? "KjcBusinessHub.Dev"
-            : "KjcBusinessHub";
-
+        // User data lives under %APPDATA% (roaming). It must never be placed under
+        // %LOCALAPPDATA%\KjcBusinessHub: that is Velopack's install root for this package, and
+        // Setup.exe renames/deletes that whole directory when updating, repairing or uninstalling.
         var storageRoot = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            appDirectoryName);
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            GetAppDirectoryName(mode));
 
         return new RuntimeProfile(mode, storageRoot);
     }
+
+    /// <summary>
+    /// Storage root used by versions up to 1.1.0. Kept only so existing data can be moved out of
+    /// it on startup; see <see cref="LegacyStorageRelocation"/>.
+    /// </summary>
+    public static string GetLegacyStorageRoot(RuntimeMode mode) =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            GetAppDirectoryName(mode));
+
+    private static string GetAppDirectoryName(RuntimeMode mode) =>
+        mode == RuntimeMode.Development ? "KjcBusinessHub.Dev" : "KjcBusinessHub";
 
     private static RuntimeMode? ParseModeArgument(string[] args)
     {

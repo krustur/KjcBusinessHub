@@ -44,6 +44,8 @@ public partial class App : AvalApp
                 outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext} {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
 
+        LogStorageRelocation(Program.StorageRelocation);
+
         var services = new ServiceCollection();
 
         // Use a fixed SQLite path in local app data
@@ -99,5 +101,23 @@ public partial class App : AvalApp
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static void LogStorageRelocation(StorageRelocationResult? relocation)
+    {
+        if (relocation is null)
+        {
+            return;
+        }
+
+        foreach (var notice in relocation.Notices)
+        {
+            Log.Information("Storage relocation: {Message}", notice);
+        }
+
+        foreach (var warning in relocation.Warnings)
+        {
+            Log.Warning("Storage relocation: {Message}", warning);
+        }
     }
 }
