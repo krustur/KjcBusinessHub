@@ -12,13 +12,21 @@ sealed class Program
     public static RuntimeProfile RuntimeProfile { get; private set; } =
         new(RuntimeMode.Production, AppContext.BaseDirectory);
 
+    /// <summary>Set in <see cref="Main"/>; logged by <see cref="App"/> once logging is configured.</summary>
+    public static StorageRelocationResult? StorageRelocation { get; private set; }
+
     // Initialization code. Don't use any Avalonia, third-party APIs or any
     // SynchronizationContext-reliant code before AppMain is called: things aren't initialized
     // yet and stuff might break.
     [STAThread]
     public static void Main(string[] args)
     {
-        RuntimeProfile = RuntimeProfileDetector.Detect(args);
+        var detected = RuntimeProfileDetector.Detect(args);
+
+        // Data written by versions up to 1.1.0 sits in Velopack's install root and must be moved
+        // out before anything opens the database (and before Velopack's hooks run below).
+        StorageRelocation = LegacyStorageRelocation.Run(detected, RuntimeProfileDetector.GetLegacyStorageRoot(detected.Mode));
+        RuntimeProfile = StorageRelocation.Profile;
 
         // Ensure the storage directory exists and run database migrations before
         // VelopackApp.Build().Run(), which may exit the process early when handling

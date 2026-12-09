@@ -4,14 +4,17 @@ The purpose of KJC Business Hub is to help me import transactions done on a bank
 
 ## Runtime modes
 
-- **Production mode** (default): uses `%LOCALAPPDATA%/KjcBusinessHub`
+- **Production mode** (default): uses `%APPDATA%/KjcBusinessHub`
   - Database: `kjcbusinesshub.db`
   - Settings: `settings.json`
   - Logs: `logs/kjcbusinesshub-*.log`
-- **Development mode**: uses `%LOCALAPPDATA%/KjcBusinessHub.Dev`
+- **Development mode**: uses `%APPDATA%/KjcBusinessHub.Dev`
   - Database: `kjcbusinesshub.dev.db`
   - Settings: `settings.dev.json`
   - Logs: `logs/kjcbusinesshub-*.log`
+
+Versions up to 1.1.0 kept these files in `%LOCALAPPDATA%/KjcBusinessHub`, which is also the
+installer's own directory. Newer versions move the files to `%APPDATA%` on first start.
 
 Enable development mode with either:
 

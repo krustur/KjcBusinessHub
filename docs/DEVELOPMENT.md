@@ -31,7 +31,7 @@ The desktop app supports two explicit runtime modes.
 
 Storage root:
 
-- `%LOCALAPPDATA%/KjcBusinessHub`
+- `%APPDATA%/KjcBusinessHub`
 
 Files:
 
@@ -43,13 +43,33 @@ Files:
 
 Storage root:
 
-- `%LOCALAPPDATA%/KjcBusinessHub.Dev`
+- `%APPDATA%/KjcBusinessHub.Dev`
 
 Files:
 
 - `kjcbusinesshub.dev.db`
 - `settings.dev.json`
 - `logs/kjcbusinesshub-*.log`
+
+### Why `%APPDATA%` and not `%LOCALAPPDATA%`
+
+Velopack installs the app to `%LOCALAPPDATA%\KjcBusinessHub` (`%LOCALAPPDATA%\<packId>`), and it
+treats that directory as its own: `Setup.exe` kills the app, **renames the whole directory** for
+rollback and **deletes it** once the new version is installed; uninstalling removes it too. Versions
+up to 1.1.0 stored the database, settings and logs right there, which is why running the installer
+over an existing installation failed with *"Failed to remove existing application directory"*
+(anything holding a file in there blocks the rename) and would otherwise have wiped the user's data.
+
+Rules:
+
+- The storage root must never be inside `%LOCALAPPDATA%\KjcBusinessHub` (`LegacyStorageRelocationTests` guards this).
+- `LegacyStorageRelocation` runs first thing in `Program.Main` and moves `kjcbusinesshub.db`
+  (with any `-wal`/`-shm`/`-journal` sidecars), `settings.json`, `pending-update.json` and `logs/`
+  from the old root to the new one. It never overwrites files already in the new root and leaves
+  Velopack's own files alone. If the database cannot be moved (e.g. open in another program) the app
+  keeps running from the old root for that session, logs a warning and retries on the next start.
+- The in-app updater (`Update.exe apply`) only swaps `current/`, so in-app updates and channel
+  switches keep data in either location; only `Setup.exe` and uninstall wipe the old root.
 
 Enable development mode with either:
 
