@@ -4,6 +4,7 @@
              xmlns:entities="using:KjcBusinessHub.Application.Entities"
              xmlns:services="using:KjcBusinessHub.Application.Services"
              xmlns:materialIcons="using:Material.Icons.Avalonia"
+             xmlns:behaviors="using:KjcBusinessHub.UI.Behaviors"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="800"
@@ -16,6 +17,17 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Padding" Value="2" />
             <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <!-- Linked rows (classes applied by behaviors:LinkedItemClasses):
+             subtle green background, and a green rule above the first linked row of a section. -->
+        <Style Selector="ListBoxItem.linked">
+            <Setter Property="Background" Value="#DFF4E0" />
+        </Style>
+        <Style Selector="ListBoxItem.linked-section-start">
+            <Setter Property="Margin" Value="0,6,0,0" />
+            <Setter Property="BorderBrush" Value="Green" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
         </Style>
     </UserControl.Styles>
 
@@ -227,7 +239,8 @@
         </Border>
 
         <!-- ── Main content ──────────────────────────────────────────── -->
-        <Grid Grid.Row="4" ColumnDefinitions="2*,*" ColumnSpacing="8" Margin="8,4,8,8">
+        <Grid x:Name="MainContentGrid"
+              Grid.Row="4" ColumnDefinitions="2*,*" ColumnSpacing="8" Margin="8,4,8,8">
 
             <!-- Left column: available transactions | available source documents -->
             <Grid Grid.Column="0" ColumnDefinitions="*,*" Margin="0,0,0,0">
@@ -263,7 +276,8 @@
 
                         <ListBox Grid.Row="2"
                                  ItemsSource="{Binding AvailableTransactions}"
-                                 SelectedItem="{Binding SelectedAvailableTransaction}">
+                                 SelectedItem="{Binding SelectedAvailableTransaction}"
+                                 behaviors:LinkedItemClasses.IsEnabled="True">
 
                             <!-- Context menu at list level (operates on selected item) -->
                             <ListBox.ContextMenu>
@@ -376,7 +390,8 @@
 
                         <ListBox Grid.Row="2"
                                  ItemsSource="{Binding AvailableSourceDocuments}"
-                                 SelectedItem="{Binding SelectedAvailableSourceDocument}">
+                                 SelectedItem="{Binding SelectedAvailableSourceDocument}"
+                                 behaviors:LinkedItemClasses.IsEnabled="True">
 
                             <!-- Context menu at list level (operates on selected item) -->
                             <ListBox.ContextMenu>
@@ -553,13 +568,41 @@
 
             </Grid>
 
-            <!-- Right column: Linked pairs -->
+            <!-- Right column: Linked pairs (foldable; column width is toggled in code-behind) -->
             <Border Grid.Column="1" BorderBrush="Gray" BorderThickness="1"
                     CornerRadius="4">
                 <Grid RowDefinitions="Auto,*">
-                    <TextBlock Grid.Row="0" Text="Linked Pairs"
-                               FontWeight="Bold" Margin="8,4" />
-                    <ListBox Grid.Row="1" ItemsSource="{Binding LinkedTransactionGroups}">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="8,4,4,4">
+                        <TextBlock Grid.Column="0" Text="Linked Pairs"
+                                   FontWeight="Bold" VerticalAlignment="Center"
+                                   IsVisible="{Binding IsLinkedPairsExpanded}" />
+                        <Button Grid.Column="1" Padding="4,2"
+                                Command="{Binding ToggleLinkedPairsCommand}"
+                                IsVisible="{Binding IsLinkedPairsExpanded}"
+                                ToolTip.Tip="Hide linked pairs">
+                            <materialIcons:MaterialIcon Kind="ChevronRight" Width="20" Height="20" />
+                        </Button>
+                        <Button Grid.Column="1" Padding="4,2"
+                                Command="{Binding ToggleLinkedPairsCommand}"
+                                IsVisible="{Binding !IsLinkedPairsExpanded}"
+                                ToolTip.Tip="Show linked pairs">
+                            <materialIcons:MaterialIcon Kind="ChevronLeft" Width="20" Height="20" />
+                        </Button>
+                    </Grid>
+
+                    <!-- Collapsed: vertical title strip -->
+                    <LayoutTransformControl Grid.Row="1"
+                                            IsVisible="{Binding !IsLinkedPairsExpanded}"
+                                            HorizontalAlignment="Center" VerticalAlignment="Top"
+                                            Margin="0,4,0,0">
+                        <LayoutTransformControl.LayoutTransform>
+                            <RotateTransform Angle="90" />
+                        </LayoutTransformControl.LayoutTransform>
+                        <TextBlock Text="Linked Pairs" FontWeight="Bold" Foreground="Gray" />
+                    </LayoutTransformControl>
+
+                    <ListBox Grid.Row="1" ItemsSource="{Binding LinkedTransactionGroups}"
+                             IsVisible="{Binding IsLinkedPairsExpanded}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:LinkedTransactionGroup">
                                 <StackPanel Spacing="4" Margin="0,0,0,6">

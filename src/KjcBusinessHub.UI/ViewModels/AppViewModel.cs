@@ -109,6 +109,19 @@ public partial class AppViewModel : ViewModelBase
     public bool HasBothSelected =>
         SelectedAvailableTransaction is not null && SelectedAvailableSourceDocument is not null;
 
+    // --- Linked Pairs panel (foldable; state persisted in settings) ---
+
+    [ObservableProperty]
+    public partial bool IsLinkedPairsExpanded { get; set; }
+
+    [RelayCommand]
+    private void ToggleLinkedPairs()
+    {
+        IsLinkedPairsExpanded = !IsLinkedPairsExpanded;
+        _settings.LinkedPairsExpanded = IsLinkedPairsExpanded;
+        _settings.Save();
+    }
+
     // --- Set Amount inline editing ---
 
     [ObservableProperty]
@@ -332,6 +345,7 @@ public partial class AppViewModel : ViewModelBase
         _settings = settings;
         _fileSystemService = fileSystemService;
         _sourceDocumentValidator = sourceDocumentValidator;
+        IsLinkedPairsExpanded = settings.LinkedPairsExpanded;
     }
 
     public async Task InitialiseAsync()

@@ -96,6 +96,10 @@ Rules:
 - Do not introduce new colors outside the defined color tokens.
 - Every badge must have an `aria-label` equal to the status label text for accessibility.
 
+### Linked rows
+
+In the Available Transactions / Available Source Documents lists, linked rows additionally get a subtle green row background (`#DFF4E0`, the same tint as "Month complete") and a thin green rule separates them from the unlinked rows above. The classes `linked` / `linked-section-start` are applied to the `ListBoxItem` by `LinkedItemClasses` (`src/KjcBusinessHub.UI/Behaviors`), so new lists can opt in with `behaviors:LinkedItemClasses.IsEnabled="True"`.
+
 ---
 
 ## Context Menus
@@ -113,6 +117,12 @@ Rules:
 - When the user has a transaction selected **and** a document selected, display a **Linking Panel** that shows both items side-by-side with a prominent `Link ↔` action.
 - The panel is hidden (or collapsed) when neither or only one side is selected.
 - No instructional text is needed inside the panel — the layout itself communicates the workflow.
+
+## Linked Pairs Panel
+
+- The Linked Pairs list is a low-frequency view, so it lives in a **foldable** panel on the right of the main view.
+- Collapsed, it shrinks to a narrow strip (chevron + vertical title) and the two lists take the freed width; expanded, it shares the width as before.
+- The expanded/collapsed state is persisted in settings (`LinkedPairsExpanded`, default collapsed).
 
 ---
 
