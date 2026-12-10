@@ -82,7 +82,7 @@ This document describes use cases for the KjcBusinessHub application.
 
 ### UC-0201 View transactions 
 
-The user should see a view of all available Transactions top left and all available source documents top right. Linked items should remain visible in those lists, display a visible link indicator, and show the linked count when linked more than once. In both lists, unlinked items should appear before linked items. Linked pairs should be shown below, grouped by Transaction so that each Transaction is listed once with its linked source documents beneath it.
+The user should see a view of all available Transactions top left and all available source documents top right. Linked items should remain visible in those lists, display a visible link indicator, and show the linked count when linked more than once. In both lists, unlinked items should appear before linked items; linked rows have a subtle green background and a separator rule marks where the linked items begin. Linked pairs should be shown in a foldable panel to the right, grouped by Transaction so that each Transaction is listed once with its linked source documents beneath it. The panel is collapsed by default (it is rarely needed) and remembers its state between sessions.
 
 **Acceptance Criteria:**
 

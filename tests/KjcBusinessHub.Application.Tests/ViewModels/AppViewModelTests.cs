@@ -173,6 +173,21 @@ public class AppViewModelTests
     }
 
     [Fact]
+    public void Linked_pairs_panel_starts_from_settings_and_toggling_persists_the_new_state()
+    {
+        _settings.LinkedPairsExpanded.Returns(true);
+
+        var sut = CreateSubject();
+        Assert.True(sut.IsLinkedPairsExpanded);
+
+        sut.ToggleLinkedPairsCommand.Execute(null);
+
+        Assert.False(sut.IsLinkedPairsExpanded);
+        _settings.Received(1).LinkedPairsExpanded = false;
+        _settings.Received(1).Save();
+    }
+
+    [Fact]
     public async Task Available_source_documents_sort_pending_then_annual_before_other_documents()
     {
         var selectedMonth = new DateOnly(2026, 8, 1);

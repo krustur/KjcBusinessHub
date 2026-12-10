@@ -42,6 +42,12 @@ public class SettingsService : ISettingsService
         set => _settings.FiscalStartMonth = value;
     }
 
+    public bool LinkedPairsExpanded
+    {
+        get => _settings.LinkedPairsExpanded;
+        set => _settings.LinkedPairsExpanded = value;
+    }
+
     public void Save()
     {
         var dir = Path.GetDirectoryName(_settingsFilePath)!;
@@ -74,5 +80,6 @@ public class SettingsService : ISettingsService
         public string? SourceDocumentFolder { get; set; }
         public bool CloseToSystemTray { get; set; }
         public int FiscalStartMonth { get; set; } = 1;
+        public bool LinkedPairsExpanded { get; set; }
     }
 }

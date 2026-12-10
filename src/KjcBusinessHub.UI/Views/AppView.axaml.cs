@@ -37,6 +37,8 @@ public partial class AppView : UserControl
         {
             CloseTransactionImportWindow();
         }
+
+        UpdateLinkedPairsColumn();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -49,6 +51,20 @@ public partial class AppView : UserControl
         {
             FocusSetAmountInput();
         }
+        else if (e.PropertyName == nameof(AppViewModel.IsLinkedPairsExpanded))
+        {
+            UpdateLinkedPairsColumn();
+        }
+    }
+
+    // Grid column definitions have no DataContext, so the Linked Pairs column width is toggled here:
+    // it shares the width proportionally when expanded and shrinks to its header strip when collapsed.
+    private void UpdateLinkedPairsColumn()
+    {
+        var isExpanded = _viewModel?.IsLinkedPairsExpanded ?? true;
+        MainContentGrid.ColumnDefinitions[1].Width = isExpanded
+            ? new GridLength(1, GridUnitType.Star)
+            : GridLength.Auto;
     }
 
     private void FocusSetAmountInput()
